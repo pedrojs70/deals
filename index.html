@@ -171,10 +171,12 @@ async function boot() {
     if (!u) return renderLogin();
     try { me = await api('GET', '/api/me'); }
     catch (e) { return renderLogin(e.message); }
+    if (!started) { started = true; history.replaceState(null, '', location.pathname + location.search + '#/alerts'); }
     window.onhashchange = route;
     route();
   });
 }
+let started = false;
 function fatal(html) {
   $('#app').innerHTML = `<main><div class="card login"><h2>Deal Finder</h2><p>${html}</p></div></main>`;
 }
@@ -223,7 +225,7 @@ const srcTag = (k) => `<span class="src"><i style="background:${SRC_COLOR[k] || 
 function shell(title, sub, content, active) {
   clearInterval(refreshTimer);
   $('#app').innerHTML = `
-    <header class="top"><a class="logo" href="#/alerts">Deal<span>Finder</span></a><a class="hdr-ico" href="#/settings" aria-label="Settings">${svg('user')}</a></header>
+    <header class="top"><a class="logo" href="#/alerts">Deal<span>Finder</span></a></header>
     ${title ? `<div class="pagehead"><div><h1>${esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div id="hdr-act"></div></div>` : '<div id="hdr-act" hidden></div>'}
     <div id="pre"></div>
     <main id="view">${content}</main>
