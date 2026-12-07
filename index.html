@@ -100,6 +100,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const money = (n) => '£' + (Math.round(Number(n) * 100) / 100).toFixed(2).replace(/\.00$/, '');
 const VLABEL = { cheap: 'CHEAP', fair: 'FAIR PRICE', expensive: 'ABOVE MARKET', unknown: 'MATCH', auction: 'AUCTION' };
 const KLABEL = { new: '', auction: 'New auction', auction_reminder: 'Auction ends within 1 hour', price_drop: 'Price drop', in_range: 'Now in your range' };
+const SRC = { ebay: 'eBay', vinted: 'Vinted', facebook: 'Facebook', discogs: 'Discogs' };
 const GRADES = [['any', 'Any'], ['acceptable', 'Acceptable'], ['good', 'Good'], ['very_good', 'Very good'], ['like_new', 'Like new']];
 
 function toast(msg, ms = 3200) {
@@ -213,8 +214,8 @@ function route() {
 // ------------------------------------------------------------------ alerts
 function alertCard(a) {
   const d = a.details || {};
-  const src = a.source === 'ebay' ? 'eBay' : 'Vinted';
-  const ship = a.ship == null ? ' + shipping' : a.ship === 0 ? ' · free shipping' : ` + ${money(a.ship)}${a.ship_est ? ' (est.)' : ''} shipping`;
+  const src = SRC[a.source] || a.source;
+  const ship = a.source === 'facebook' ? (d.where ? ` · collect in ${d.where}` : ' · local collection') : a.ship == null ? ' + shipping' : a.ship === 0 ? ' · free shipping' : ` + ${money(a.ship)}${a.ship_est ? ' (est.)' : ''} shipping`;
   const fmt = a.format === 'auction'
     ? `Auction${d.bids != null ? ` · ${d.bids} bid${d.bids === 1 ? '' : 's'}` : ''}${d.end_at ? ` · ends ${new Date(d.end_at * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`
     : a.source === 'ebay' ? 'Buy It Now' : '';
@@ -281,13 +282,14 @@ async function viewSearches() {
         <div class="row between"><h3 style="margin:0">${esc(s.name)}</h3><span class="pill ${s.active ? 'on' : ''}">${s.active ? 'Active' : 'Paused'}</span></div>
         ${s.owner && s.owner !== me.email ? `<div class="small muted">Owner: ${esc(s.owner)}</div>` : ''}
         <div class="small muted" style="margin:4px 0">${s.terms.map(esc).join(' · ')}</div>
-        <div class="small"><b>Price:</b> ${rangeText(s)} · ${s.sources.map((x) => (x === 'ebay' ? 'eBay' : 'Vinted')).join(' + ')}${s.urgent ? ' · <b>Urgent</b>' : ''}</div>
+        <div class="small"><b>Price:</b> ${rangeText(s)} · ${s.sources.map((x) => SRC[x] || x).join(' + ')}${s.sources.includes('facebook') ? ` · Facebook at ${esc(s.fb_times)}` : ''}${s.urgent ? ' · <b>Urgent</b>' : ''}</div>
         <div class="small muted">${marketLine(s)}</div>
         <div class="small muted">${s.alerts_7d} alert${s.alerts_7d === 1 ? '' : 's'} in the last 7 days</div>
         <div class="row" style="margin-top:10px">
           <a class="btn sm" href="#/search/${s.id}">Edit</a>
           <button class="btn ghost sm" data-act="toggle" data-id="${s.id}" data-on="${s.active ? 1 : 0}">${s.active ? 'Pause' : 'Resume'}</button>
-          ${s.active ? `<button class="btn ghost sm" data-act="run" data-id="${s.id}">Check eBay now</button>` : ''}
+          ${s.active && (s.sources.includes('ebay') || s.sources.includes('discogs')) ? `<button class="btn ghost sm" data-act="run" data-id="${s.id}">Check ${s.sources.includes('ebay') && s.sources.includes('discogs') ? 'eBay + Discogs' : s.sources.includes('ebay') ? 'eBay' : 'Discogs'} now</button>` : ''}
+          ${s.active && s.sources.includes('facebook') ? `<button class="btn ghost sm" data-act="fb" data-id="${s.id}" data-n="${s.terms.length}">Check Facebook now</button>` : ''}
           <a class="btn ghost sm" href="#/alerts/${s.id}">Alerts</a>
         </div>
       </div>`).join('') : '<div class="empty">No searches yet.<br><br><a class="btn" href="#/search/new">Create a search</a></div>'}`;
@@ -297,14 +299,19 @@ async function viewSearches() {
       b.disabled = true;
       try {
         if (b.dataset.act === 'toggle') { await api('POST', `/api/searches/${b.dataset.id}/active`, { active: b.dataset.on !== '1' }); viewSearches(); }
-        else { const r = await api('POST', `/api/searches/${b.dataset.id}/run`); toast(r.queued ? `${r.queued} new listing${r.queued === 1 ? '' : 's'} found — checking them now` : 'No new listings on eBay right now'); b.disabled = false; }
+        else if (b.dataset.act === 'fb') {
+          const cost = (Number(b.dataset.n || 1) * 0.06).toFixed(2);
+          if (!confirm(`Check Facebook now? This uses about $${cost} of your Apify credit. New matches arrive in 2–4 minutes.`)) { b.disabled = false; return; }
+          await api('POST', `/api/searches/${b.dataset.id}/facebook`); toast('Checking Facebook — new matches arrive in a few minutes'); b.disabled = false;
+        }
+        else { const r = await api('POST', `/api/searches/${b.dataset.id}/run`); toast(r.queued ? `${r.queued} new listing${r.queued === 1 ? '' : 's'} found — checking them now` : 'Checked — nothing new right now'); b.disabled = false; }
       } catch (e) { toast(e.message); b.disabled = false; }
     });
   } catch (e) { $('#view').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
 }
 
 // ------------------------------------------------------------------ search editor
-const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null };
+const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00' };
 function seg(name, options, value) {
   return `<div class="seg" data-seg="${name}">${options.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === value ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
@@ -324,7 +331,14 @@ async function viewEdit(id) {
     <label for="f-name">Name for this search</label>
     <input id="f-name" type="text" value="${esc(s.name)}" placeholder="e.g. Samsung tablet">
     <label>Marketplaces</label>
-    <div class="checks"><label><input type="checkbox" id="src-ebay" ${s.sources.includes('ebay') ? 'checked' : ''}> eBay</label><label><input type="checkbox" id="src-vinted" ${s.sources.includes('vinted') ? 'checked' : ''}> Vinted</label></div>
+    <div class="checks"><label><input type="checkbox" id="src-ebay" ${s.sources.includes('ebay') ? 'checked' : ''}> eBay</label><label><input type="checkbox" id="src-vinted" ${s.sources.includes('vinted') ? 'checked' : ''}> Vinted</label><label><input type="checkbox" id="src-facebook" ${s.sources.includes('facebook') ? 'checked' : ''}> Facebook</label><label><input type="checkbox" id="src-discogs" ${s.sources.includes('discogs') ? 'checked' : ''}> Discogs (vinyl)</label></div>
+    <div id="fb-wrap"><label for="f-fbt">Check Facebook at (UK time)</label>
+      <input id="f-fbt" type="text" value="${esc(s.fb_times || '09:00')}" placeholder="e.g. 08:00, 18:00">
+      <div class="hint" id="fb-cost">Facebook is checked only at these times, plus whenever you tap “Check Facebook now”.</div></div>
+    <div id="dc-wrap"><label for="f-dc">Discogs release links</label>
+      <textarea id="f-dc" placeholder="One per line, e.g.&#10;https://www.discogs.com/release/1873013-Fleetwood-Mac-Rumours">${esc((s.discogs || []).map((d) => 'https://www.discogs.com/release/' + d.id).join('\n'))}</textarea>
+      <div class="hint">Open the exact pressing on discogs.com and copy its address (it contains <b>/release/</b>). You get an alert when its lowest price on Discogs is at or below your maximum. Shipping is extra.</div>
+      ${(s.discogs || []).length ? `<div class="small" style="margin-top:6px">${s.discogs.map((d) => `• ${esc(d.title)}${d.year ? ' (' + d.year + ')' : ''}${d.format ? ' — ' + esc(d.format) : ''}`).join('<br>')}</div>` : ''}</div>
     <label>Condition</label>
     ${seg('cond', [['used', 'Used'], ['new', 'New'], ['any', 'Either']], state.cond)}
     <div id="grade-wrap"><label for="f-grade">Minimum condition for used items</label>
@@ -377,6 +391,10 @@ async function viewEdit(id) {
     sync();
   }));
   function sync() {
+    $('#fb-wrap').style.display = $('#src-facebook').checked ? '' : 'none';
+    $('#dc-wrap').style.display = $('#src-discogs').checked ? '' : 'none';
+    const nT = $('#f-fbt').value.split(/[\s,;]+/).filter(Boolean).length || 1, nK = Math.max(1, $('#f-terms').value.split('\n').filter((x) => x.trim()).length);
+    $('#fb-cost').textContent = `Checked only at these times, plus whenever you tap “Check Facebook now”. Cost about $${(nT * nK * 0.06 * 30).toFixed(2)} a month from your Apify credit.`;
     $('#grade-wrap').style.display = state.cond === 'new' ? 'none' : '';
     $('#pm-fixed').style.display = state.price_mode === 'fixed' ? '' : 'none';
     $('#pm-rel').style.display = state.price_mode === 'relative' ? '' : 'none';
@@ -384,6 +402,8 @@ async function viewEdit(id) {
     $('#rel-hint').textContent = m ? `Right now that means up to ${money(m.median * (1 - rel / 100))} (typical ${money(m.median)}).` : 'Check the market price first — the maximum follows the typical sold price.';
   }
   $('#f-rel').oninput = sync;
+  ['#src-facebook', '#src-discogs'].forEach((x) => { $(x).onchange = sync; });
+  $('#f-fbt').oninput = sync; $('#f-terms').addEventListener('input', sync);
 
   // criteria rows
   const critEl = $('#crit');
@@ -401,6 +421,8 @@ async function viewEdit(id) {
     const sources = [];
     if ($('#src-ebay').checked) sources.push('ebay');
     if ($('#src-vinted').checked) sources.push('vinted');
+    if ($('#src-facebook').checked) sources.push('facebook');
+    if ($('#src-discogs').checked) sources.push('discogs');
     const rel = state.price_mode === 'relative';
     return {
       name: $('#f-name').value.trim(), terms: $('#f-terms').value.split('\n').map((x) => x.trim()).filter(Boolean),
@@ -409,6 +431,7 @@ async function viewEdit(id) {
       criteria: [...critEl.querySelectorAll('.crit')].map((r) => ({ text: r.querySelector('input').value.trim(), level: r.querySelector('select').value })).filter((c) => c.text),
       exclude_text: $('#f-excl').value, urgent: $('#f-urgent').checked, channels: { push: $('#ch-push').checked, telegram: $('#ch-tg').checked },
       active: active === undefined ? $('#f-active').checked : active,
+      fb_times: $('#f-fbt').value, discogs_links: $('#f-dc').value,
     };
   }
 
@@ -475,7 +498,7 @@ async function viewEdit(id) {
   $('#save').onclick = async () => {
     const data = collect();
     if (!data.terms.length) return toast('Type what you are looking for');
-    if (!data.sources.length) return toast('Choose eBay, Vinted or both');
+    if (!data.sources.length) return toast('Choose at least one marketplace');
     const b = $('#save'); b.disabled = true;
     try {
       if (sid) await api('PUT', '/api/searches/' + sid, data);
@@ -525,8 +548,7 @@ async function viewSettings() {
   <div class="card">
     <h2>Notifications on this phone</h2>
     <p class="small muted" style="margin-top:-6px">${!ps.supported ? 'This browser cannot receive notifications. On Android, open this site in Chrome and add it to the home screen.' : pushOn ? 'On for this device.' : ps.permission === 'denied' ? 'Blocked. Allow notifications for this site in Chrome’s site settings, then come back.' : 'Off for this device.'}</p>
-    <div class="row">${ps.supported ? (pushOn ? '<button class="btn ghost sm" id="push-off">Turn off on this device</button>' : '<button class="btn sm" id="push-on">Turn on</button>') : ''}
-      <button class="btn ghost sm" id="test">Send a test</button></div>
+    <div class="row">${ps.supported ? (pushOn ? '<button class="btn ghost sm" id="push-off">Turn off on this device</button>' : '<button class="btn sm" id="push-on">Turn on</button>') : ''}</div>
     <div class="small muted" style="margin-top:6px">${me.push_devices} device${me.push_devices === 1 ? '' : 's'} registered for your account.</div>
   </div>
   <div class="card">
@@ -535,6 +557,11 @@ async function viewSettings() {
       ? '<p class="small">Connected. Alerts also arrive in Telegram.</p><button class="btn ghost sm" id="tg-off">Disconnect</button>'
       : '<p class="small muted">Get alerts in Telegram too. Tap connect, then press <b>Start</b> in the bot chat.</p><button class="btn sm" id="tg-on">Connect Telegram</button><button class="btn ghost sm" id="tg-check" style="margin-left:6px">I’ve pressed Start</button>')
       : '<p class="small muted">The Telegram bot is not set up yet (TELEGRAM_BOT_TOKEN in Cloudflare).</p>'}
+  </div>
+  <div class="card">
+    <h2>Test</h2>
+    <p class="small muted" style="margin-top:-6px">Sends a test message to every channel that is on: Telegram${pushOn ? ' and this phone' : ''}.</p>
+    <button class="btn sm" id="test">Send a test message</button>
   </div>
   <div class="card">
     <h2>Quiet hours</h2>
@@ -566,7 +593,7 @@ async function viewAdmin() {
   try { d = await api('GET', '/api/admin'); } catch (e) { $('#view').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; return; }
   const sp = d.spend, cfgS = d.settings;
   const pct = Math.min(100, Math.round((sp.total_gbp / (sp.cap_gbp || 1)) * 100));
-  const SRC = { vinted: 'Vinted (Apify)', sold: 'eBay sold prices (Apify)', ai: 'AI checks' };
+  const SRC = { vinted: 'Vinted (Apify)', sold: 'eBay sold prices (Apify)', facebook: 'Facebook (Apify)', ai: 'AI checks' };
   const key = (ok, name) => `<span class="chip ${ok ? 'yes' : 'no'}">${name} ${ok ? '✓' : '✗'}</span>`;
   const field = (k, label, hint, type = 'number') => `<div><label for="s-${k}">${label}</label><input id="s-${k}" type="${type}" value="${esc(cfgS[k])}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
   $('#view').innerHTML = `
@@ -579,7 +606,7 @@ async function viewAdmin() {
   </div>
   <div class="card">
     <h2>Connections</h2>
-    <div class="chips">${key(d.keys.ebay, 'eBay')}${key(d.keys.apify, 'Apify')}${key(d.keys.ai, 'AI' + (d.keys.ai_provider ? ' (' + d.keys.ai_provider + ')' : ''))}${key(d.keys.telegram, 'Telegram')}${key(d.keys.firebase, 'Firebase')}</div>
+    <div class="chips">${key(d.keys.ebay, 'eBay')}${key(d.keys.apify, 'Apify')}${key(d.keys.ai, 'AI' + (d.keys.ai_provider ? ' (' + d.keys.ai_provider + ')' : ''))}${key(d.keys.telegram, 'Telegram')}<span class="chip yes">Discogs ✓${d.keys.discogs_token ? '' : ' (no token needed)'}</span>${key(d.keys.firebase, 'Firebase')}</div>
     <div class="small muted">Allowed users: ${esc(d.keys.allowed || '(only you)')}</div>
   </div>
   <div class="card">
@@ -598,6 +625,10 @@ async function viewAdmin() {
       ${field('market_refresh_days', 'Refresh sold prices every (days)', '')}
       ${field('postcode', 'Postcode area for eBay shipping', '', 'text')}
       ${field('ai_model', 'AI model', 'Leave empty for the default (Gemini Flash-Lite)', 'text')}
+      ${field('fb_location', 'Facebook city', 'As in facebook.com/marketplace/<b>belfast</b>', 'text')}
+      ${field('fb_radius_km', 'Facebook radius (km)', '')}
+      ${field('fb_items', 'Facebook listings per keyword per check', 'Each costs about $0.006')}
+      ${field('discogs_interval_min', 'Discogs every (min)', 'Free')}
       ${field('ai_in_per_m', 'AI $ per million input tokens', '0 on the Gemini free tier')}
       ${field('ai_out_per_m', 'AI $ per million output tokens', '')}
     </div>
@@ -613,7 +644,7 @@ async function viewAdmin() {
     ${d.vinted_sample ? `<details style="margin-top:10px"><summary class="small">Last Vinted row (for troubleshooting)</summary><pre>${esc(JSON.stringify(d.vinted_sample, null, 2))}</pre></details>` : ''}
   </div>`;
   $('#s-save').onclick = async () => {
-    const keys = ['cap_gbp', 'vinted_interval_min', 'ebay_interval_min', 'vinted_ship_est', 'vinted_items_per_search', 'market_refresh_days', 'postcode', 'ai_model', 'ai_in_per_m', 'ai_out_per_m', 'vinted_provider'];
+    const keys = ['cap_gbp', 'vinted_interval_min', 'ebay_interval_min', 'vinted_ship_est', 'vinted_items_per_search', 'market_refresh_days', 'postcode', 'ai_model', 'ai_in_per_m', 'ai_out_per_m', 'vinted_provider', 'fb_location', 'fb_radius_km', 'fb_items', 'discogs_interval_min'];
     const body = {};
     keys.forEach((k) => { body[k] = $('#s-' + k).value; });
     body.ai_photos = $('#s-ai_photos').checked ? 1 : 0;
