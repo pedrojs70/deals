@@ -12,77 +12,100 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 :root{
-  --bg:#f4f5f2; --card:#ffffff; --ink:#15201d; --muted:#5d6b67; --line:#dfe4e1; --brand:#0f6b5c; --brand-ink:#ffffff;
-  --cheap:#127a3e; --cheap-bg:#e2f4e8; --fair:#8a5a00; --fair-bg:#fbefd5; --exp:#a12a2a; --exp-bg:#f8e1e1; --unk:#46525f; --unk-bg:#e8ecf0;
-  --warn:#9a4a00; --warn-bg:#fff1e0; --radius:14px;
-}
-@media (prefers-color-scheme:dark){
-  :root{ --bg:#0f1413; --card:#182120; --ink:#e7eeec; --muted:#9aa8a4; --line:#2a3634; --brand:#2fa88f; --brand-ink:#04110e;
-    --cheap:#6fd897; --cheap-bg:#173826; --fair:#f0c26b; --fair-bg:#3a2e14; --exp:#f19a9a; --exp-bg:#3d1c1c; --unk:#b9c4cf; --unk-bg:#26303a; --warn:#ffb46b; --warn-bg:#3a2612; }
+  --bg:#ffffff; --soft:#f7f7f7; --card:#ffffff; --ink:#191919; --muted:#707070; --line:#e5e5e5; --brand:#0f6b5c; --brand-dark:#0b5649; --brand-ink:#ffffff;
+  --cheap:#0a7a35; --cheap-bg:#e6f4ea; --fair:#8a5a00; --fair-bg:#fff4d6; --exp:#b42318; --exp-bg:#fdecea; --unk:#3b4a63; --unk-bg:#eef1f6;
+  --warn:#9a4a00; --warn-bg:#fff4e5; --radius:14px;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 a{color:var(--brand)}
-header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
-header.top h1{font-size:19px;margin:0;letter-spacing:-.2px}
-header.top .sub{color:var(--muted);font-size:13px}
-main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs a{flex:1;text-align:center;padding:10px 4px 12px;color:var(--muted);text-decoration:none;font-size:12.5px;font-weight:600}
-nav.tabs a .ico{display:block;font-size:19px;line-height:1.1;margin-bottom:2px}
+header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top))}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.4px;color:#fff;text-decoration:none}.logo span{opacity:.75}
+.hdr-ico{color:#fff;display:flex}
+.pagehead{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto;padding:16px 14px 4px}
+.pagehead h1{font-size:22px;margin:0;letter-spacing:-.3px}
+.pagehead .sub{color:var(--muted);font-size:13px}
+main{max-width:760px;margin:0 auto;padding:12px 14px 96px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1;text-align:center;padding:9px 4px 11px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:600}
+nav.tabs a svg{display:block;margin:0 auto 3px;width:22px;height:22px}
 nav.tabs a.on{color:var(--brand)}
+.stats{display:flex;gap:10px;padding:12px 14px;background:var(--soft);border-bottom:1px solid var(--line)}
+.stat{flex:1;background:#fff;border:1px solid #eee;border-radius:12px;padding:10px 11px;min-width:0}
+.stat b{display:block;font-size:20px;letter-spacing:-.3px}
+.stat span{color:var(--muted);font-size:12.5px;line-height:1.25;display:block}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid #eee;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:none;border:1px solid #c7c7c7;border-radius:20px;padding:6px 13px;font-size:13.5px;white-space:nowrap;color:var(--ink);text-decoration:none;background:#fff}
+.fchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 12px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .between{justify-content:space-between}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-h2{font-size:17px;margin:4px 0 12px}
-h3{font-size:15.5px;margin:6px 0 4px;line-height:1.3}
-.btn{appearance:none;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);border-radius:10px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.btn.ghost{background:transparent;color:var(--brand)}
-.btn.danger{background:transparent;border-color:var(--exp);color:var(--exp)}
-.btn.sm{padding:6px 10px;font-size:13.5px;border-radius:8px}
+h2{font-size:17px;margin:2px 0 12px;letter-spacing:-.2px}
+h3{font-size:15px;margin:4px 0;line-height:1.3;font-weight:600}
+.btn{appearance:none;border:1.5px solid var(--brand);background:var(--brand);color:var(--brand-ink);border-radius:24px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.ghost{background:#fff;color:var(--brand)}
+.btn.danger{background:#fff;border-color:var(--exp);color:var(--exp)}
+.btn.sm{padding:6px 13px;font-size:13.5px}
+.btn.light{background:#fff;color:var(--brand);border-color:#fff}
 .btn[disabled]{opacity:.55;cursor:default}
-.badge{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.4px;padding:3px 8px;border-radius:7px}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.5px;padding:4px 8px;border-radius:6px}
 .v-cheap{background:var(--cheap-bg);color:var(--cheap)} .v-fair{background:var(--fair-bg);color:var(--fair)}
 .v-expensive{background:var(--exp-bg);color:var(--exp)} .v-unknown,.v-auction{background:var(--unk-bg);color:var(--unk)}
-.pill{font-size:12px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
-.pill.on{border-color:var(--cheap);color:var(--cheap)}
-.alert{display:grid;grid-template-columns:88px 1fr;gap:12px}
-.alert img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--line)}
-.alert .noimg{width:88px;height:88px;border-radius:10px;background:var(--line)}
-.price{font-weight:700}
+.pill{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted);font-weight:600}
+.pill.on{border-color:var(--cheap);color:var(--cheap);background:var(--cheap-bg)}
+.acard{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin:0 0 12px;background:#fff}
+.acard .top{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px}
+.acard .ph{width:96px;height:96px;border-radius:10px;background:var(--soft);object-fit:cover;display:block}
+.acard .price{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.acard .price small{font-size:12.5px;color:var(--muted);font-weight:500;letter-spacing:0}
+.acard .foot{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-top:1px solid #f0f0f0;background:#fcfcfc;gap:8px}
+.acard .inner{padding:0 12px 10px}
+.src{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#444}
+.src i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.crit{font-size:12.5px;margin-top:3px}.crit .y{color:var(--cheap);font-weight:600}.crit .n{color:var(--exp);font-weight:600}.crit .u{color:var(--muted)}
+.pbar{position:relative;height:6px;border-radius:4px;background:linear-gradient(90deg,#1f8a4c 0 33.3%,#e8b100 33.3% 66.6%,#d14b3f 66.6%);margin:10px 0 4px}
+.pbar i{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--ink);transform:translateX(-50%)}
+.plbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-.chip{font-size:12.5px;padding:2px 8px;border-radius:7px;background:var(--unk-bg);color:var(--unk)}
+.chip{font-size:12.5px;padding:3px 9px;border-radius:7px;background:var(--unk-bg);color:var(--unk)}
 .chip.yes{background:var(--cheap-bg);color:var(--cheap)} .chip.no{background:var(--exp-bg);color:var(--exp)}
-.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:9px;padding:6px 9px;font-size:13.5px;margin:6px 0}
-.market{font-size:13.5px;color:var(--muted)}
+.warnbox{background:var(--warn-bg);color:var(--warn);border-radius:9px;padding:7px 10px;font-size:13.5px;margin:6px 0}
+.market{font-size:13px;color:var(--muted)}
 label{display:block;font-weight:600;margin:14px 0 5px;font-size:14px}
-.hint{font-weight:400;color:var(--muted);font-size:13px;margin-top:3px}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=time],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 11px}
+.hint{font-weight:400;color:var(--muted);font-size:13px;margin-top:4px}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=time],select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #c7c7c7;border-radius:10px;padding:10px 11px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px;border-color:var(--brand)}
 textarea{min-height:76px;resize:vertical}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{flex:1;border:0;background:var(--card);color:var(--ink);font:inherit;padding:9px 6px;cursor:pointer;font-size:14px}
-.seg button.on{background:var(--brand);color:var(--brand-ink);font-weight:700}
+.seg{display:flex;border:1px solid #c7c7c7;border-radius:24px;overflow:hidden;padding:2px;gap:2px}
+.seg button{flex:1;border:0;background:#fff;color:var(--ink);font:inherit;padding:8px 6px;cursor:pointer;font-size:14px;border-radius:20px}
+.seg button.on{background:var(--ink);color:#fff;font-weight:700}
 .checks{display:flex;gap:16px;flex-wrap:wrap}
 .checks label{display:flex;align-items:center;gap:7px;font-weight:500;margin:4px 0}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.crit{display:grid;grid-template-columns:1fr 118px 36px;gap:6px;margin-bottom:6px}
-.crit button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:10px;cursor:pointer;font-size:18px}
-.mkbox{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:8px}
-.big{font-size:22px;font-weight:800}
+.crit-row{display:grid;grid-template-columns:1fr 118px 36px;gap:6px;margin-bottom:6px}
+.crit-row button{border:1px solid #c7c7c7;background:#fff;color:var(--muted);border-radius:10px;cursor:pointer;font-size:18px}
+.mkbox{border:1px dashed #d0d0d0;border-radius:12px;padding:12px;margin-top:8px}
+.big{font-size:22px;font-weight:800;letter-spacing:-.3px}
 table{width:100%;border-collapse:collapse;font-size:14px}
-td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+td,th{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .empty{text-align:center;color:var(--muted);padding:34px 10px}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
 .bar>span{display:block;height:100%;background:var(--brand)}
-.login{max-width:380px;margin:9vh auto 0}
-.login .logo{width:64px;height:64px;border-radius:16px;margin-bottom:8px}
-pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);padding:8px;border-radius:8px}
-.loglist div{font-size:12.5px;padding:4px 0;border-bottom:1px solid var(--line)}
+.login{max-width:380px;margin:9vh auto 0;padding:0 14px}
+.login .logo-big{font-weight:800;font-size:28px;letter-spacing:-.6px;margin:0 0 4px}.login .logo-big span{color:var(--brand)}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--soft);padding:8px;border-radius:8px}
+.loglist div{font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line)}
 .loglist .error{color:var(--exp)} .loglist .warn{color:var(--warn)}
-.sticky-save{position:sticky;bottom:70px;background:var(--bg);padding:10px 0;display:flex;gap:8px}
+.sticky-save{position:sticky;bottom:64px;background:#fff;padding:10px 0;display:flex;gap:8px;border-top:1px solid var(--line)}
+.switch{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin:0}
+.scard .meta{font-size:13px;color:var(--muted);margin:3px 0}
+.scard .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.srcs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
 </style>
 </head>
 <body>
@@ -159,8 +182,7 @@ function fatal(html) {
 // ------------------------------------------------------------------ login
 function renderLogin(err) {
   $('#app').innerHTML = `<main><div class="login">
-    <img class="logo" src="icon-192.png" alt="">
-    <h2 style="font-size:24px;margin:0 0 4px">Deal Finder</h2>
+    <div class="logo-big">Deal<span>Finder</span></div>
     <p class="muted" style="margin-top:0">Alerts for second-hand deals on eBay and Vinted.</p>
     <div class="card">
       ${err ? `<div class="warnbox">${esc(err)}</div>` : ''}
@@ -188,16 +210,28 @@ function niceAuthError(e) {
 }
 
 // ------------------------------------------------------------------ shell + routing
+const ICON = {
+  alerts: '<path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  searches: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  settings: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  admin: '<path d="M4 20V11M10 20V4M16 20v-8M21 20H3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+  user: '<circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+};
+const svg = (k) => `<svg viewBox="0 0 24 24" width="22" height="22">${ICON[k]}</svg>`;
+const SRC_COLOR = { ebay: '#e53238', vinted: '#09b1ba', facebook: '#1877f2', discogs: '#333333' };
+const srcTag = (k) => `<span class="src"><i style="background:${SRC_COLOR[k] || '#999'}"></i>${SRC[k] || k}</span>`;
 function shell(title, sub, content, active) {
   clearInterval(refreshTimer);
   $('#app').innerHTML = `
-    <header class="top"><div><h1>${esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div id="hdr-act"></div></header>
+    <header class="top"><a class="logo" href="#/alerts">Deal<span>Finder</span></a><a class="hdr-ico" href="#/settings" aria-label="Settings">${svg('user')}</a></header>
+    ${title ? `<div class="pagehead"><div><h1>${esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div id="hdr-act"></div></div>` : '<div id="hdr-act" hidden></div>'}
+    <div id="pre"></div>
     <main id="view">${content}</main>
     <nav class="tabs">
-      <a href="#/alerts" class="${active === 'alerts' ? 'on' : ''}"><span class="ico">🔔</span>Alerts</a>
-      <a href="#/searches" class="${active === 'searches' ? 'on' : ''}"><span class="ico">🔎</span>Searches</a>
-      <a href="#/settings" class="${active === 'settings' ? 'on' : ''}"><span class="ico">⚙️</span>Settings</a>
-      ${me && me.is_admin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}"><span class="ico">📊</span>Admin</a>` : ''}
+      <a href="#/alerts" class="${active === 'alerts' ? 'on' : ''}">${svg('alerts')}Alerts</a>
+      <a href="#/searches" class="${active === 'searches' ? 'on' : ''}">${svg('searches')}Searches</a>
+      <a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${svg('settings')}Settings</a>
+      ${me && me.is_admin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${svg('admin')}Admin</a>` : ''}
     </nav>`;
 }
 function route() {
@@ -212,43 +246,63 @@ function route() {
 }
 
 // ------------------------------------------------------------------ alerts
+function priceBar(d, verdict, format) {
+  const mk = d.mk;
+  if (format === 'auction') return mk ? `<div class="market" style="margin-top:6px">Usually sells for ${money(mk.p25)}–${money(mk.p75)} · current bid, not the final price</div>` : '';
+  if (!mk || d.total == null) return '';
+  const p = d.total, lo = mk.p25, hi = mk.p75;
+  let pos;
+  if (p < lo) pos = 33.3 * Math.max(0, (p - lo * 0.6) / (lo * 0.4));
+  else if (p <= hi) pos = 33.3 + 33.3 * ((p - lo) / Math.max(1, hi - lo));
+  else pos = 66.6 + 33.3 * Math.min(1, (p - hi) / (hi * 0.4));
+  pos = Math.max(2, Math.min(98, pos));
+  return `<div class="pbar"><i style="left:${pos.toFixed(1)}%"></i></div><div class="plbl"><span>cheap</span><span>usually ${money(lo)}–${money(hi)} · ${mk.n} sales</span><span>expensive</span></div>`;
+}
 function alertCard(a) {
   const d = a.details || {};
-  const src = SRC[a.source] || a.source;
-  const ship = a.source === 'facebook' ? (d.where ? ` · collect in ${d.where}` : ' · local collection') : a.ship == null ? ' + shipping' : a.ship === 0 ? ' · free shipping' : ` + ${money(a.ship)}${a.ship_est ? ' (est.)' : ''} shipping`;
+  const ship = a.source === 'facebook' ? (d.where ? `collect in ${d.where}` : 'local collection') : a.ship == null ? '+ shipping' : a.ship === 0 ? 'free shipping' : `+ ${money(a.ship)}${a.ship_est ? ' est.' : ''} shipping`;
   const fmt = a.format === 'auction'
-    ? `Auction${d.bids != null ? ` · ${d.bids} bid${d.bids === 1 ? '' : 's'}` : ''}${d.end_at ? ` · ends ${new Date(d.end_at * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`
+    ? `${d.bids != null ? `${d.bids} bid${d.bids === 1 ? '' : 's'}` : 'auction'}${d.end_at ? ` · ends ${new Date(d.end_at * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}`
     : a.source === 'ebay' ? 'Buy It Now' : '';
   const crit = (d.criteria || []).map((c) => {
-    const v = c.val === 'yes' || c.val === 'likely' ? 'yes' : c.val === 'no' ? 'no' : '';
-    return `<span class="chip ${v}">${esc(c.text)} ${v === 'yes' ? '✓' : v === 'no' ? '✗' : '?'}</span>`;
-  }).join('');
-  return `<article class="card alert">
-    ${a.image ? `<img src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="noimg"></div>'}
-    <div>
-      <div class="row"><span class="badge v-${esc(a.verdict)}">${VLABEL[a.verdict] || 'MATCH'}</span>${KLABEL[a.kind] ? `<span class="small" style="font-weight:700">${KLABEL[a.kind]}</span>` : ''}<span class="small muted">${ago(a.created_at)}</span></div>
-      <h3>${esc(a.title)}</h3>
-      <div class="price">${money(a.price)}<span class="muted" style="font-weight:500">${ship} · ${src}${fmt ? ' · ' + fmt : ''}</span></div>
-      ${d.summary ? `<div class="small" style="margin-top:3px">${esc(d.summary)}</div>` : ''}
-      ${crit ? `<div class="chips">${crit}</div>` : ''}
-      ${a.market_text ? `<div class="market">${esc(a.market_text)}</div>` : '<div class="market">No market price yet</div>'}
+    const v = c.val === 'yes' || c.val === 'likely' ? 'y' : c.val === 'no' ? 'n' : 'u';
+    return `<span class="${v}">${esc(c.text)} ${v === 'y' ? '✓' : v === 'n' ? '✗' : '?'}</span>`;
+  }).join(' · ');
+  return `<article class="acard">
+    <div class="top">
+      ${a.image ? `<img class="ph" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="ph"></div>'}
+      <div>
+        <div class="row"><span class="badge v-${esc(a.verdict)}">${VLABEL[a.verdict] || 'MATCH'}</span>${KLABEL[a.kind] ? `<span class="small" style="font-weight:700">${KLABEL[a.kind]}</span>` : ''}<span class="small muted">${ago(a.created_at)}</span></div>
+        <h3>${esc(a.title)}</h3>
+        <div class="price">${money(a.price)} <small>${ship}${fmt ? ' · ' + fmt : ''}</small></div>
+        ${d.summary ? `<div class="small muted" style="margin-top:2px">${esc(d.summary)}</div>` : ''}
+        ${crit ? `<div class="crit">${crit}</div>` : ''}
+      </div>
+    </div>
+    <div class="inner">
+      ${priceBar(d, a.verdict, a.format)}
+      ${!d.mk && a.format !== 'auction' && a.market_text ? `<div class="market">${esc(a.market_text)}</div>` : ''}
       ${d.fake ? '<div class="warnbox">⚠ Far below the usual price — check it is genuine before paying</div>' : ''}
       ${d.unchecked ? '<div class="warnbox">Not checked by AI</div>' : ''}
-      <div class="row between" style="margin-top:8px"><a class="btn sm" href="${esc(a.url)}" target="_blank" rel="noopener">Open on ${src}</a><span class="small muted">${esc(a.search_name || '')}</span></div>
-    </div></article>`;
+    </div>
+    <div class="foot">${srcTag(a.source)}<span class="small muted" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.search_name || '')}</span><a class="btn ghost sm" href="${esc(a.url)}" target="_blank" rel="noopener">Open</a></div>
+  </article>`;
 }
 async function viewAlerts(searchId) {
-  shell('Alerts', esc(me.email), '<div class="empty">Loading…</div>', 'alerts');
+  shell('', '', '<div class="empty">Loading…</div>', 'alerts');
   const load = async () => {
     try {
-      const [alerts, searches] = await Promise.all([api('GET', '/api/alerts' + (searchId ? '?search=' + searchId : '')), api('GET', '/api/searches')]);
+      const [alerts, searches, sum] = await Promise.all([api('GET', '/api/alerts' + (searchId ? '?search=' + searchId : '')), api('GET', '/api/searches'), api('GET', '/api/summary')]);
       searchesCache = searches;
-      const opts = `<option value="">All searches</option>` + searches.map((s) => `<option value="${s.id}" ${String(s.id) === String(searchId) ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
-      $('#view').innerHTML = `
-        <div class="row" style="margin-bottom:12px"><select id="flt" style="flex:1">${opts}</select><button class="btn ghost sm" id="rf">Refresh</button></div>
-        ${alerts.length ? alerts.map(alertCard).join('') : `<div class="empty">${searches.length ? 'No alerts yet. New matches appear here and on your phone.' : 'No searches yet.<br><br><a class="btn" href="#/search/new">Create your first search</a>'}</div>`}`;
-      $('#flt').onchange = (e) => { location.hash = '#/alerts' + (e.target.value ? '/' + e.target.value : ''); };
-      $('#rf').onclick = load;
+      $('#pre').innerHTML = `
+        <div class="stats">
+          <div class="stat"><b>${sum.new_today}</b><span>new in 24 h</span></div>
+          <div class="stat"><b>${sum.active_searches}</b><span>active searches</span></div>
+          ${sum.spend_gbp != null ? `<div class="stat"><b>£${sum.spend_gbp.toFixed(2)}</b><span>spent this month</span></div>` : `<div class="stat"><b>${sum.alerts_week}</b><span>alerts this week</span></div>`}
+        </div>
+        ${searches.length ? `<div class="filters"><a class="fchip ${searchId ? '' : 'on'}" href="#/alerts">All</a>${searches.map((s) => `<a class="fchip ${String(s.id) === String(searchId) ? 'on' : ''}" href="#/alerts/${s.id}">${esc(s.name)}</a>`).join('')}</div>` : ''}`;
+      $('#view').innerHTML = alerts.length ? alerts.map(alertCard).join('')
+        : `<div class="empty">${searches.length ? 'No alerts yet. New matches appear here and on Telegram.' : 'No searches yet.<br><br><a class="btn" href="#/search/new">Create your first search</a>'}</div>`;
     } catch (e) { $('#view').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
   };
   await load();
@@ -278,14 +332,16 @@ async function viewSearches() {
     $('#view').innerHTML = `
       ${me.is_admin ? `<label class="small" style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 10px"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> Show everyone's searches</label>` : ''}
       ${list.length ? list.map((s) => `
-      <div class="card">
-        <div class="row between"><h3 style="margin:0">${esc(s.name)}</h3><span class="pill ${s.active ? 'on' : ''}">${s.active ? 'Active' : 'Paused'}</span></div>
-        ${s.owner && s.owner !== me.email ? `<div class="small muted">Owner: ${esc(s.owner)}</div>` : ''}
-        <div class="small muted" style="margin:4px 0">${s.terms.map(esc).join(' · ')}</div>
-        <div class="small"><b>Price:</b> ${rangeText(s)} · ${s.sources.map((x) => SRC[x] || x).join(' + ')}${s.sources.includes('facebook') ? ` · Facebook at ${esc(s.fb_times)}` : ''}${s.urgent ? ' · <b>Urgent</b>' : ''}</div>
-        <div class="small muted">${marketLine(s)}</div>
-        <div class="small muted">${s.alerts_7d} alert${s.alerts_7d === 1 ? '' : 's'} in the last 7 days</div>
-        <div class="row" style="margin-top:10px">
+      <div class="card scard">
+        <div class="row between"><h3 style="margin:0;font-size:16px">${esc(s.name)}</h3><span class="pill ${s.active && !s.capped_today ? 'on' : ''}">${!s.active ? 'Paused' : s.capped_today ? 'Limit reached today' : 'Active'}</span></div>
+        ${s.owner && s.owner !== me.email ? `<div class="meta">Owner: ${esc(s.owner)}</div>` : ''}
+        <div class="meta">${s.terms.map(esc).join(' · ')}</div>
+        <div class="srcs">${s.sources.map(srcTag).join('')}</div>
+        <div style="font-weight:700;margin-top:2px">${rangeText(s)}${s.urgent ? ' <span class="badge v-fair" style="margin-left:4px">URGENT</span>' : ''}</div>
+        <div class="meta">${s.market_on === false ? 'Market price off' : marketLine(s)}</div>
+        ${s.sources.includes('facebook') ? `<div class="meta">Facebook checked at ${esc(s.fb_times)}</div>` : ''}
+        <div class="meta">${s.alerts_7d} alert${s.alerts_7d === 1 ? '' : 's'} in the last 7 days · limit ${s.daily_cap ? s.daily_cap + ' a day' : 'none'}</div>
+        <div class="acts">
           <a class="btn sm" href="#/search/${s.id}">Edit</a>
           <button class="btn ghost sm" data-act="toggle" data-id="${s.id}" data-on="${s.active ? 1 : 0}">${s.active ? 'Pause' : 'Resume'}</button>
           ${s.active && (s.sources.includes('ebay') || s.sources.includes('discogs')) ? `<button class="btn ghost sm" data-act="run" data-id="${s.id}">Check ${s.sources.includes('ebay') && s.sources.includes('discogs') ? 'eBay + Discogs' : s.sources.includes('ebay') ? 'eBay' : 'Discogs'} now</button>` : ''}
@@ -311,7 +367,7 @@ async function viewSearches() {
 }
 
 // ------------------------------------------------------------------ search editor
-const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00' };
+const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00', market_on: true, daily_cap: 30 };
 function seg(name, options, value) {
   return `<div class="seg" data-seg="${name}">${options.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === value ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
@@ -326,8 +382,8 @@ async function viewEdit(id) {
   $('#view').innerHTML = `
   <div class="card">
     <label for="f-terms">What are you looking for?</label>
-    <textarea id="f-terms" placeholder="One per line, up to 6. Be specific, e.g.&#10;Galaxy Tab S9 Ultra&#10;Galaxy Tab S8 Ultra">${esc(s.terms.join('\n'))}</textarea>
-    <div class="hint">A model name or reference works best. Each line is searched separately.</div>
+    <input id="f-terms" type="text" value="${esc(s.terms.join(' | '))}" autocomplete="off">
+    <div class="hint">What you would type in the eBay search bar: brand and model, or brand and type, in 1–4 words. Put details like size, colour or condition in <b>Extra criteria</b> below.</div>
     <label for="f-name">Name for this search</label>
     <input id="f-name" type="text" value="${esc(s.name)}" placeholder="e.g. Samsung tablet">
     <label>Marketplaces</label>
@@ -350,8 +406,11 @@ async function viewEdit(id) {
   </div>
 
   <div class="card">
-    <div class="row between"><h2 style="margin:0">Market price</h2><button class="btn ghost sm" id="mk-btn" type="button">Check market price</button></div>
-    <div id="mk" class="mkbox"></div>
+    <div class="row between"><h2 style="margin:0">Market price</h2><label class="switch"><input type="checkbox" id="f-mkon" ${s.market_on === false ? '' : 'checked'}> Show</label></div>
+    <div id="mk-on"><div class="hint" style="margin-top:4px">What this item sold for on eBay UK in the last 90 days. Refreshed monthly.</div>
+      <div id="mk" class="mkbox"></div>
+      <div style="margin-top:10px"><button class="btn ghost sm" id="mk-btn" type="button">Check market price now</button></div></div>
+    <div id="mk-off" class="hint" style="margin-top:6px">Off: no sold-price checks for this search, so nothing is spent on them. Alerts arrive without a cheap / fair / expensive label. Useful for broad searches like a whole brand.</div>
   </div>
 
   <div class="card">
@@ -378,6 +437,9 @@ async function viewEdit(id) {
   <div class="card">
     <h2>Notifications</h2>
     <div class="checks"><label><input type="checkbox" id="ch-push" ${s.channels.push ? 'checked' : ''}> Phone notifications</label><label><input type="checkbox" id="ch-tg" ${s.channels.telegram ? 'checked' : ''}> Telegram</label></div>
+    <label for="f-cap">Daily limit</label>
+    <input id="f-cap" type="number" inputmode="numeric" value="${s.daily_cap ?? 30}" style="max-width:140px">
+    <div class="hint">Most listings checked per day for this search. When reached, Vinted and Facebook pause for it until midnight, so a broad search can't use up your credit. 0 = no limit.</div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="f-urgent" ${s.urgent ? 'checked' : ''}> Urgent — alerts make a sound even in quiet hours</label>
     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="f-active" ${s.active ? 'checked' : ''}> Search is active</label>
   </div>
@@ -391,9 +453,15 @@ async function viewEdit(id) {
     sync();
   }));
   function sync() {
+    const mkOn = $('#f-mkon').checked;
+    $('#mk-on').style.display = mkOn ? '' : 'none';
+    $('#mk-off').style.display = mkOn ? 'none' : '';
+    const relBtn = document.querySelector('[data-seg=price_mode] button[data-v=relative]');
+    relBtn.disabled = !mkOn; relBtn.style.opacity = mkOn ? '' : '.4';
+    if (!mkOn && state.price_mode === 'relative') { state.price_mode = 'fixed'; document.querySelectorAll('[data-seg=price_mode] button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'fixed')); }
     $('#fb-wrap').style.display = $('#src-facebook').checked ? '' : 'none';
     $('#dc-wrap').style.display = $('#src-discogs').checked ? '' : 'none';
-    const nT = $('#f-fbt').value.split(/[\s,;]+/).filter(Boolean).length || 1, nK = Math.max(1, $('#f-terms').value.split('\n').filter((x) => x.trim()).length);
+    const nT = $('#f-fbt').value.split(/[\s,;]+/).filter(Boolean).length || 1, nK = Math.max(1, $('#f-terms').value.split('|').filter((x) => x.trim()).length);
     $('#fb-cost').textContent = `Checked only at these times, plus whenever you tap “Check Facebook now”. Cost about $${(nT * nK * 0.06 * 30).toFixed(2)} a month from your Apify credit.`;
     $('#grade-wrap').style.display = state.cond === 'new' ? 'none' : '';
     $('#pm-fixed').style.display = state.price_mode === 'fixed' ? '' : 'none';
@@ -402,14 +470,14 @@ async function viewEdit(id) {
     $('#rel-hint').textContent = m ? `Right now that means up to ${money(m.median * (1 - rel / 100))} (typical ${money(m.median)}).` : 'Check the market price first — the maximum follows the typical sold price.';
   }
   $('#f-rel').oninput = sync;
-  ['#src-facebook', '#src-discogs'].forEach((x) => { $(x).onchange = sync; });
+  ['#src-facebook', '#src-discogs', '#f-mkon'].forEach((x) => { $(x).onchange = sync; });
   $('#f-fbt').oninput = sync; $('#f-terms').addEventListener('input', sync);
 
   // criteria rows
   const critEl = $('#crit');
   function addCrit(c = { text: '', level: 'required' }) {
     const row = document.createElement('div');
-    row.className = 'crit';
+    row.className = 'crit-row';
     row.innerHTML = `<input type="text" placeholder="e.g. S Pen included" value="${esc(c.text)}"><select><option value="required" ${c.level === 'required' ? 'selected' : ''}>Required</option><option value="bonus" ${c.level === 'bonus' ? 'selected' : ''}>Bonus</option></select><button type="button" title="Remove">×</button>`;
     row.querySelector('button').onclick = () => row.remove();
     critEl.appendChild(row);
@@ -425,13 +493,13 @@ async function viewEdit(id) {
     if ($('#src-discogs').checked) sources.push('discogs');
     const rel = state.price_mode === 'relative';
     return {
-      name: $('#f-name').value.trim(), terms: $('#f-terms').value.split('\n').map((x) => x.trim()).filter(Boolean),
+      name: $('#f-name').value.trim(), terms: $('#f-terms').value.split('|').map((x) => x.trim()).filter(Boolean),
       cond: state.cond, min_grade: $('#f-grade').value, format: state.format, sources, price_mode: state.price_mode,
       min_price: rel ? $('#f-min2').value : $('#f-min').value, max_price: $('#f-max').value, rel_pct: $('#f-rel').value,
-      criteria: [...critEl.querySelectorAll('.crit')].map((r) => ({ text: r.querySelector('input').value.trim(), level: r.querySelector('select').value })).filter((c) => c.text),
+      criteria: [...critEl.querySelectorAll('.crit-row')].map((r) => ({ text: r.querySelector('input').value.trim(), level: r.querySelector('select').value })).filter((c) => c.text),
       exclude_text: $('#f-excl').value, urgent: $('#f-urgent').checked, channels: { push: $('#ch-push').checked, telegram: $('#ch-tg').checked },
       active: active === undefined ? $('#f-active').checked : active,
-      fb_times: $('#f-fbt').value, discogs_links: $('#f-dc').value,
+      fb_times: $('#f-fbt').value, discogs_links: $('#f-dc').value, market_on: $('#f-mkon').checked, daily_cap: $('#f-cap').value,
     };
   }
 
@@ -539,7 +607,7 @@ async function enablePush() {
   await api('POST', '/api/push/subscribe', sub.toJSON());
 }
 async function viewSettings() {
-  shell('Settings', esc(me.email), '<div class="empty">Loading…</div>', 'settings');
+  shell('Settings', '', '<div class="empty">Loading…</div>', 'settings');
   me = await api('GET', '/api/me').catch(() => me);
   let ps = { supported: false };
   try { ps = await pushState(); } catch (e) { /* ignore */ }
