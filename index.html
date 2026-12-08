@@ -21,7 +21,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-s
 a{color:var(--brand)}
 header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top))}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.4px;color:#fff;text-decoration:none}.logo span{opacity:.75}
-.hdr-ico{color:#fff;display:flex}
+.hdr-ico{color:#fff;display:flex;opacity:.75;padding:4px}.hdr-ico.on{opacity:1}.hdr-r{display:flex;gap:10px;align-items:center}
+.xbtn{border:0;background:none;color:var(--muted);font-size:17px;line-height:1;padding:6px 4px 6px 8px;cursor:pointer}.xbtn:hover{color:#b3261e}
 .pagehead{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto;padding:16px 14px 4px}
 .pagehead h1{font-size:22px;margin:0;letter-spacing:-.3px}
 .pagehead .sub{color:var(--muted);font-size:13px}
@@ -225,15 +226,13 @@ const srcTag = (k) => `<span class="src"><i style="background:${SRC_COLOR[k] || 
 function shell(title, sub, content, active) {
   clearInterval(refreshTimer);
   $('#app').innerHTML = `
-    <header class="top"><a class="logo" href="#/alerts">Deal<span>Finder</span></a></header>
+    <header class="top"><a class="logo" href="#/alerts">Deal<span>Finder</span></a><div class="hdr-r"><a class="hdr-ico ${active === 'settings' ? 'on' : ''}" href="#/settings" aria-label="Settings" title="Settings">${svg('settings')}</a>${me && me.is_admin ? `<a class="hdr-ico ${active === 'admin' ? 'on' : ''}" href="#/admin" aria-label="Admin" title="Admin">${svg('admin')}</a>` : ''}</div></header>
     ${title ? `<div class="pagehead"><div><h1>${esc(title)}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div id="hdr-act"></div></div>` : '<div id="hdr-act" hidden></div>'}
     <div id="pre"></div>
     <main id="view">${content}</main>
     <nav class="tabs">
-      <a href="#/alerts" class="${active === 'alerts' ? 'on' : ''}">${svg('alerts')}Alerts</a>
       <a href="#/searches" class="${active === 'searches' ? 'on' : ''}">${svg('searches')}Searches</a>
-      <a href="#/settings" class="${active === 'settings' ? 'on' : ''}">${svg('settings')}Settings</a>
-      ${me && me.is_admin ? `<a href="#/admin" class="${active === 'admin' ? 'on' : ''}">${svg('admin')}Admin</a>` : ''}
+      <a href="#/alerts" class="${active === 'alerts' ? 'on' : ''}">${svg('alerts')}Alerts</a>
     </nav>`;
 }
 function route() {
@@ -287,7 +286,7 @@ function alertCard(a) {
       ${d.fake ? '<div class="warnbox">⚠ Far below the usual price — check it is genuine before paying</div>' : ''}
       ${d.unchecked ? '<div class="warnbox">Not checked by AI</div>' : ''}
     </div>
-    <div class="foot">${srcTag(a.source)}<span class="small muted" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.search_name || '')}</span><a class="btn ghost sm" href="${esc(a.url)}" target="_blank" rel="noopener">Open</a></div>
+    <div class="foot">${srcTag(a.source)}<span class="small muted" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.search_name || '')}</span><a class="btn ghost sm" href="${esc(a.url)}" target="_blank" rel="noopener">Open</a><button class="xbtn" data-del="${a.id}" aria-label="Remove this alert" title="Remove">✕</button></div>
   </article>`;
 }
 async function viewAlerts(searchId) {
@@ -303,9 +302,22 @@ async function viewAlerts(searchId) {
           ${sum.spend_gbp != null ? `<div class="stat"><b>£${sum.spend_gbp.toFixed(2)}</b><span>spent this month</span></div>` : `<div class="stat"><b>${sum.alerts_week}</b><span>alerts this week</span></div>`}
         </div>
         ${searches.length ? `<div class="filters"><a class="fchip ${searchId ? '' : 'on'}" href="#/alerts">All</a>${searches.map((s) => `<a class="fchip ${String(s.id) === String(searchId) ? 'on' : ''}" href="#/alerts/${s.id}">${esc(s.name)}</a>`).join('')}</div>` : ''}`;
-      $('#view').innerHTML = alerts.length ? alerts.map(alertCard).join('')
+      const clear = searchId && alerts.length ? `<div style="text-align:right;margin:0 0 10px"><button class="btn ghost sm" id="clear-al">Clear these alerts</button></div>` : '';
+      $('#view').innerHTML = alerts.length ? clear + alerts.map(alertCard).join('')
         : `<div class="empty">${searches.length ? 'No alerts yet. New matches appear here and on Telegram.' : 'No searches yet.<br><br><a class="btn" href="#/search/new">Create your first search</a>'}</div>`;
     } catch (e) { $('#view').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
+  };
+  $('#view').onclick = async (e) => {
+    const x = e.target.closest('[data-del]');
+    if (x) {
+      try { await api('DELETE', '/api/alerts/' + x.dataset.del); x.closest('.acard').remove(); } catch (err) { toast(err.message); }
+      return;
+    }
+    if (e.target.id === 'clear-al') {
+      const name = ((searchesCache || []).find((s) => String(s.id) === String(searchId)) || {}).name || 'this search';
+      if (!confirm(`Remove all alerts of “${name}”? The search itself stays.`)) return;
+      try { const r = await api('DELETE', '/api/alerts?search=' + searchId); toast(`${r.deleted} alert${r.deleted === 1 ? '' : 's'} removed`); load(); } catch (err) { toast(err.message); }
+    }
   };
   await load();
   refreshTimer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
@@ -581,7 +593,7 @@ async function viewEdit(id) {
   };
   const del = $('#del');
   if (del) del.onclick = async () => {
-    if (!confirm('Delete this search? Its alerts stay in the feed.')) return;
+    if (!confirm('Delete this search and all its alerts?')) return;
     try { await api('DELETE', '/api/searches/' + sid); location.hash = '#/searches'; } catch (e) { toast(e.message); }
   };
   renderMarket();
