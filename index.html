@@ -426,7 +426,7 @@ async function viewSearches() {
 }
 
 // ------------------------------------------------------------------ search editor
-const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', exclude_desc: false, urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00', market_on: true, daily_cap: 30 };
+const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', exclude_desc: false, urgent: false, channels: { push: false, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00', market_on: true, daily_cap: 30 };
 function seg(name, options, value) {
   return `<div class="seg" data-seg="${name}">${options.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === value ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
@@ -497,7 +497,8 @@ async function viewEdit(id) {
 
   <div class="card">
     <h2>Notifications</h2>
-    <div class="checks"><label><input type="checkbox" id="ch-push" ${s.channels.push ? 'checked' : ''}> Phone notifications</label><label><input type="checkbox" id="ch-tg" ${s.channels.telegram ? 'checked' : ''}> Telegram</label></div>
+    <div class="checks"><label><input type="checkbox" id="ch-tg" ${s.channels.telegram ? 'checked' : ''}> Send alerts to Telegram</label></div>
+    <div class="hint">Untick to see this search's alerts only in the app.</div>
     <label for="f-cap">Daily limit</label>
     <input id="f-cap" type="number" inputmode="numeric" value="${s.daily_cap ?? 30}" style="max-width:140px">
     <div class="hint">Most listings checked per day for this search. When reached, Vinted and Facebook pause for it until midnight, so a broad search can't use up your credit. 0 = no limit.</div>
@@ -558,7 +559,7 @@ async function viewEdit(id) {
       cond: state.cond, min_grade: $('#f-grade').value, format: state.format, sources, price_mode: state.price_mode,
       min_price: rel ? $('#f-min2').value : $('#f-min').value, max_price: $('#f-max').value, rel_pct: $('#f-rel').value,
       criteria: [...critEl.querySelectorAll('.crit-row')].map((r) => ({ text: r.querySelector('input').value.trim(), level: r.querySelector('select').value })).filter((c) => c.text),
-      exclude_text: $('#f-excl').value, exclude_desc: $('#f-excl-desc').checked, urgent: $('#f-urgent').checked, channels: { push: $('#ch-push').checked, telegram: $('#ch-tg').checked },
+      exclude_text: $('#f-excl').value, exclude_desc: $('#f-excl-desc').checked, urgent: $('#f-urgent').checked, channels: { push: false, telegram: $('#ch-tg').checked },
       active: active === undefined ? $('#f-active').checked : active,
       fb_times: $('#f-fbt').value, discogs_links: $('#f-dc').value, market_on: $('#f-mkon').checked, daily_cap: $('#f-cap').value,
     };
@@ -675,21 +676,15 @@ async function viewSettings() {
   const pushOn = ps.supported && ps.permission === 'granted' && ps.sub;
   $('#view').innerHTML = `
   <div class="card">
-    <h2>Notifications on this phone</h2>
-    <p class="small muted" style="margin-top:-6px">${!ps.supported ? 'This browser cannot receive notifications. On Android, open this site in Chrome and add it to the home screen.' : pushOn ? 'On for this device.' : ps.permission === 'denied' ? 'Blocked. Allow notifications for this site in Chrome’s site settings, then come back.' : 'Off for this device.'}</p>
-    <div class="row">${ps.supported ? (pushOn ? '<button class="btn ghost sm" id="push-off">Turn off on this device</button>' : '<button class="btn sm" id="push-on">Turn on</button>') : ''}</div>
-    <div class="small muted" style="margin-top:6px">${me.push_devices} device${me.push_devices === 1 ? '' : 's'} registered for your account.</div>
-  </div>
-  <div class="card">
     <h2>Telegram</h2>
     ${cfg.telegram ? (me.telegram
-      ? '<p class="small">Connected. Alerts also arrive in Telegram.</p><button class="btn ghost sm" id="tg-off">Disconnect</button>'
-      : '<p class="small muted">Get alerts in Telegram too. Tap connect, then press <b>Start</b> in the bot chat.</p><button class="btn sm" id="tg-on">Connect Telegram</button><button class="btn ghost sm" id="tg-check" style="margin-left:6px">I’ve pressed Start</button>')
+      ? '<p class="small">Connected. Alerts arrive in Telegram.</p><button class="btn ghost sm" id="tg-off">Disconnect</button>'
+      : '<p class="small muted">Get your alerts in Telegram. Tap connect, then press <b>Start</b> in the bot chat.</p><button class="btn sm" id="tg-on">Connect Telegram</button><button class="btn ghost sm" id="tg-check" style="margin-left:6px">I’ve pressed Start</button>')
       : '<p class="small muted">The Telegram bot is not set up yet (TELEGRAM_BOT_TOKEN in Cloudflare).</p>'}
   </div>
   <div class="card">
     <h2>Test</h2>
-    <p class="small muted" style="margin-top:-6px">Sends a test message to every channel that is on: Telegram${pushOn ? ' and this phone' : ''}.</p>
+    <p class="small muted" style="margin-top:-6px">Sends a test message to your Telegram.</p>
     <button class="btn sm" id="test">Send a test message</button>
   </div>
   <div class="card">
