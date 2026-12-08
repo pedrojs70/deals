@@ -22,7 +22,11 @@ a{color:var(--brand)}
 header.top{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top))}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.4px;color:#fff;text-decoration:none}.logo span{opacity:.75}
 .hdr-ico{color:#fff;display:flex;opacity:.75;padding:4px}.hdr-ico.on{opacity:1}.hdr-r{display:flex;gap:10px;align-items:center}
-.xbtn{border:0;background:none;color:var(--muted);font-size:17px;line-height:1;padding:6px 4px 6px 8px;cursor:pointer}.xbtn:hover{color:#b3261e}
+.acard{position:relative}.acard .top{padding-right:40px}
+.xbtn{position:absolute;top:6px;right:6px;width:32px;height:32px;border:0;border-radius:50%;background:#fff;color:#c62828;font-size:20px;font-weight:700;line-height:32px;text-align:center;padding:0;cursor:pointer}.xbtn:hover{background:#fdecea}
+.sel{display:none;position:absolute;top:10px;left:10px;width:22px;height:22px;accent-color:var(--brand);z-index:2}
+.selecting .sel{display:block}.selecting .xbtn{display:none}.selecting .acard{cursor:pointer}.selecting .acard.picked{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.altools{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0 0 10px}.altools .g{display:flex;gap:8px;flex-wrap:wrap}
 .pagehead{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto;padding:16px 14px 4px}
 .pagehead h1{font-size:22px;margin:0;letter-spacing:-.3px}
 .pagehead .sub{color:var(--muted);font-size:13px}
@@ -269,7 +273,9 @@ function alertCard(a) {
     const v = c.val === 'yes' || c.val === 'likely' ? 'y' : c.val === 'no' ? 'n' : 'u';
     return `<span class="${v}">${esc(c.text)} ${v === 'y' ? '✓' : v === 'n' ? '✗' : '?'}</span>`;
   }).join(' · ');
-  return `<article class="acard">
+  return `<article class="acard" data-id="${a.id}">
+    <input type="checkbox" class="sel" data-sel="${a.id}" aria-label="Select">
+    <button class="xbtn" data-del="${a.id}" aria-label="Remove this alert" title="Remove">✕</button>
     <div class="top">
       ${a.image ? `<img class="ph" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="ph"></div>'}
       <div>
@@ -286,7 +292,7 @@ function alertCard(a) {
       ${d.fake ? '<div class="warnbox">⚠ Far below the usual price — check it is genuine before paying</div>' : ''}
       ${d.unchecked ? '<div class="warnbox">Not checked by AI</div>' : ''}
     </div>
-    <div class="foot">${srcTag(a.source)}<span class="small muted" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.search_name || '')}</span><a class="btn ghost sm" href="${esc(a.url)}" target="_blank" rel="noopener">Open</a><button class="xbtn" data-del="${a.id}" aria-label="Remove this alert" title="Remove">✕</button></div>
+    <div class="foot">${srcTag(a.source)}<span class="small muted" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.search_name || '')}</span><a class="btn ghost sm" href="${esc(a.url)}" target="_blank" rel="noopener">Open</a></div>
   </article>`;
 }
 async function viewAlerts(searchId) {
@@ -302,10 +308,24 @@ async function viewAlerts(searchId) {
           ${sum.spend_gbp != null ? `<div class="stat"><b>£${sum.spend_gbp.toFixed(2)}</b><span>spent this month</span></div>` : `<div class="stat"><b>${sum.alerts_week}</b><span>alerts this week</span></div>`}
         </div>
         ${searches.length ? `<div class="filters"><a class="fchip ${searchId ? '' : 'on'}" href="#/alerts">All</a>${searches.map((s) => `<a class="fchip ${String(s.id) === String(searchId) ? 'on' : ''}" href="#/alerts/${s.id}">${esc(s.name)}</a>`).join('')}</div>` : ''}`;
-      const clear = searchId && alerts.length ? `<div style="text-align:right;margin:0 0 10px"><button class="btn ghost sm" id="clear-al">Clear these alerts</button></div>` : '';
-      $('#view').innerHTML = alerts.length ? clear + alerts.map(alertCard).join('')
+      const toolsHtml = alerts.length ? `<div class="altools" id="altools"></div>` : '';
+      $('#view').innerHTML = alerts.length ? toolsHtml + alerts.map(alertCard).join('')
         : `<div class="empty">${searches.length ? 'No alerts yet. New matches appear here and on Telegram.' : 'No searches yet.<br><br><a class="btn" href="#/search/new">Create your first search</a>'}</div>`;
+      tools();
     } catch (e) { $('#view').innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
+  };
+  let selecting = false;
+  const picked = () => [...$('#view').querySelectorAll('.sel:checked')].map((c) => c.dataset.sel);
+  const tools = () => {
+    const t = $('#altools');
+    if (!t) return;
+    $('#view').classList.toggle('selecting', selecting);
+    if (selecting) {
+      const n = picked().length;
+      t.innerHTML = `<div class="g"><button class="btn ghost sm" id="sel-all">Select all</button><button class="btn ghost sm" id="sel-cancel">Cancel</button></div><button class="btn danger sm" id="sel-del" ${n ? '' : 'disabled'}>Delete ${n || ''} selected</button>`;
+    } else {
+      t.innerHTML = `<button class="btn ghost sm" id="sel-start">Select</button>${searchId ? '<button class="btn ghost sm" id="clear-al">Clear these alerts</button>' : ''}`;
+    }
   };
   $('#view').onclick = async (e) => {
     const x = e.target.closest('[data-del]');
@@ -313,14 +333,34 @@ async function viewAlerts(searchId) {
       try { await api('DELETE', '/api/alerts/' + x.dataset.del); x.closest('.acard').remove(); } catch (err) { toast(err.message); }
       return;
     }
-    if (e.target.id === 'clear-al') {
+    const id = e.target.id;
+    if (id === 'sel-start') { selecting = true; tools(); return; }
+    if (id === 'sel-cancel') { selecting = false; $('#view').querySelectorAll('.sel').forEach((c) => { c.checked = false; c.closest('.acard').classList.remove('picked'); }); tools(); return; }
+    if (id === 'sel-all') { $('#view').querySelectorAll('.sel').forEach((c) => { c.checked = true; c.closest('.acard').classList.add('picked'); }); tools(); return; }
+    if (id === 'sel-del') {
+      const ids = picked();
+      if (!ids.length || !confirm(`Delete ${ids.length} alert${ids.length === 1 ? '' : 's'}?`)) return;
+      try { const r = await api('POST', '/api/alerts/delete', { ids }); toast(`${r.deleted} alert${r.deleted === 1 ? '' : 's'} removed`); selecting = false; load(); } catch (err) { toast(err.message); }
+      return;
+    }
+    if (selecting) { // tap anywhere on a card to pick it (links still work)
+      const card = e.target.closest('.acard');
+      if (card && !e.target.closest('a')) {
+        const c = card.querySelector('.sel');
+        if (e.target !== c) c.checked = !c.checked;
+        card.classList.toggle('picked', c.checked);
+        tools();
+      }
+      return;
+    }
+    if (id === 'clear-al') {
       const name = ((searchesCache || []).find((s) => String(s.id) === String(searchId)) || {}).name || 'this search';
       if (!confirm(`Remove all alerts of “${name}”? The search itself stays.`)) return;
       try { const r = await api('DELETE', '/api/alerts?search=' + searchId); toast(`${r.deleted} alert${r.deleted === 1 ? '' : 's'} removed`); load(); } catch (err) { toast(err.message); }
     }
   };
   await load();
-  refreshTimer = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 60000);
+  refreshTimer = setInterval(() => { if (document.visibilityState === 'visible' && !selecting) load(); }, 60000);
 }
 
 // ------------------------------------------------------------------ searches list
@@ -361,6 +401,7 @@ async function viewSearches() {
           ${s.active && (s.sources.includes('ebay') || s.sources.includes('discogs')) ? `<button class="btn ghost sm" data-act="run" data-id="${s.id}">Check ${s.sources.includes('ebay') && s.sources.includes('discogs') ? 'eBay + Discogs' : s.sources.includes('ebay') ? 'eBay' : 'Discogs'} now</button>` : ''}
           ${s.active && s.sources.includes('facebook') ? `<button class="btn ghost sm" data-act="fb" data-id="${s.id}" data-n="${s.terms.length}">Check Facebook now</button>` : ''}
           <a class="btn ghost sm" href="#/alerts/${s.id}">Alerts</a>
+          <button class="btn danger sm" data-act="del" data-id="${s.id}" data-name="${esc(s.name)}">Delete</button>
         </div>
       </div>`).join('') : '<div class="empty">No searches yet.<br><br><a class="btn" href="#/search/new">Create a search</a></div>'}`;
     const all = $('#all');
@@ -368,6 +409,10 @@ async function viewSearches() {
     $('#view').querySelectorAll('button[data-act]').forEach((b) => b.onclick = async () => {
       b.disabled = true;
       try {
+        if (b.dataset.act === 'del') {
+          if (!confirm(`Delete “${b.dataset.name}” and all its alerts?`)) { b.disabled = false; return; }
+          await api('DELETE', '/api/searches/' + b.dataset.id); toast('Search deleted'); viewSearches(); return;
+        }
         if (b.dataset.act === 'toggle') { await api('POST', `/api/searches/${b.dataset.id}/active`, { active: b.dataset.on !== '1' }); viewSearches(); }
         else if (b.dataset.act === 'fb') {
           const cost = (Number(b.dataset.n || 1) * 0.06).toFixed(2);
