@@ -369,7 +369,7 @@ async function viewSearches() {
 }
 
 // ------------------------------------------------------------------ search editor
-const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00', market_on: true, daily_cap: 30 };
+const EMPTY = { name: '', terms: [], cond: 'used', min_grade: 'any', format: 'any', sources: ['ebay', 'vinted'], price_mode: 'fixed', min_price: null, max_price: null, rel_pct: 10, criteria: [], exclude_text: '', exclude_desc: false, urgent: false, channels: { push: true, telegram: true }, active: true, market: null, market_status: null, discogs: [], fb_times: '09:00', market_on: true, daily_cap: 30 };
 function seg(name, options, value) {
   return `<div class="seg" data-seg="${name}">${options.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === value ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 }
@@ -431,9 +431,11 @@ async function viewEdit(id) {
     <div class="hint" style="margin:-6px 0 10px">The AI reads each listing. <b>Required</b>: dropped if not met. <b>Bonus</b>: shown in the alert.</div>
     <div id="crit"></div>
     <button class="btn ghost sm" type="button" id="crit-add">+ Add criterion</button>
-    <label for="f-excl">Exclude listings whose title contains</label>
-    <input id="f-excl" type="text" value="${esc(s.exclude_text)}" placeholder="comma separated, e.g. keyboard, mini">
-    <div class="hint">Faulty, for-parts, cracked and locked items are always excluded.</div>
+    <label for="f-excl">Exclude words</label>
+    <input id="f-excl" type="text" value="${esc(s.exclude_text)}" autocomplete="off">
+    <div class="hint">Separate with commas. Words or phrases, e.g. <i>128gb, 256gb, box only</i>. Capitals and spaces don't matter. Faulty, for-parts, cracked and locked items are always excluded.</div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:10px"><input type="checkbox" id="f-excl-desc" ${s.exclude_desc ? 'checked' : ''}> Also check the description</label>
+    <div class="hint">eBay and Vinted only — Facebook doesn't give the description. Careful: sellers sometimes write "not 128GB" in the text.</div>
   </div>
 
   <div class="card">
@@ -499,7 +501,7 @@ async function viewEdit(id) {
       cond: state.cond, min_grade: $('#f-grade').value, format: state.format, sources, price_mode: state.price_mode,
       min_price: rel ? $('#f-min2').value : $('#f-min').value, max_price: $('#f-max').value, rel_pct: $('#f-rel').value,
       criteria: [...critEl.querySelectorAll('.crit-row')].map((r) => ({ text: r.querySelector('input').value.trim(), level: r.querySelector('select').value })).filter((c) => c.text),
-      exclude_text: $('#f-excl').value, urgent: $('#f-urgent').checked, channels: { push: $('#ch-push').checked, telegram: $('#ch-tg').checked },
+      exclude_text: $('#f-excl').value, exclude_desc: $('#f-excl-desc').checked, urgent: $('#f-urgent').checked, channels: { push: $('#ch-push').checked, telegram: $('#ch-tg').checked },
       active: active === undefined ? $('#f-active').checked : active,
       fb_times: $('#f-fbt').value, discogs_links: $('#f-dc').value, market_on: $('#f-mkon').checked, daily_cap: $('#f-cap').value,
     };
