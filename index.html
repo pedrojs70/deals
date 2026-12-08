@@ -398,7 +398,6 @@ async function viewSearches() {
         <div class="acts">
           <a class="btn sm" href="#/search/${s.id}">Edit</a>
           <button class="btn ghost sm" data-act="toggle" data-id="${s.id}" data-on="${s.active ? 1 : 0}">${s.active ? 'Pause' : 'Resume'}</button>
-          ${s.active && (s.sources.includes('ebay') || s.sources.includes('discogs')) ? `<button class="btn ghost sm" data-act="run" data-id="${s.id}">Check ${s.sources.includes('ebay') && s.sources.includes('discogs') ? 'eBay + Discogs' : s.sources.includes('ebay') ? 'eBay' : 'Discogs'} now</button>` : ''}
           ${s.active && s.sources.includes('facebook') ? `<button class="btn ghost sm" data-act="fb" data-id="${s.id}" data-n="${s.terms.length}">Check Facebook now</button>` : ''}
           <a class="btn ghost sm" href="#/alerts/${s.id}">Alerts</a>
           <button class="btn danger sm" data-act="del" data-id="${s.id}" data-name="${esc(s.name)}">Delete</button>
